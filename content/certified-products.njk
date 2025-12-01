@@ -26,26 +26,59 @@ permalink: /certified-products/
         id="searchInput"
         placeholder="Search by brand, device name, model number..."
       />
-      <select id="brandFilter">
-        <option value="">All Brands</option>
-        {% for filename, data in collections.all[0].data.devices %}
-        <option value="{{ data.companyName }}">
-          {{ data.companyName }}
-        </option>
-        {% endfor %}
-      </select>
-      <select id="protocolFilter">
-        <option value="">All Protocols</option>
-      </select>
-      <select id="deviceTypeFilter">
-        <option value="">All Device Types</option>
-      </select>
-      <select id="secondaryDeviceTypeFilter">
-        <option value="">All Secondary Types</option>
-      </select>
-      <select id="regionFilter">
-        <option value="">All Regions</option>
-      </select>
+      <div class="multi-select" id="brandFilter" data-placeholder="All Brands">
+        <button class="multi-select-toggle" type="button">
+          <span class="multi-select-label">All Brands</span>
+          <span class="multi-select-arrow"></span>
+        </button>
+        <div class="multi-select-dropdown">
+          <div class="multi-select-options">
+            {% for filename, data in collections.all[0].data.devices %}
+            <label class="multi-select-option">
+              <input type="checkbox" value="{{ data.companyName }}" />
+              <span class="multi-select-option-text">{{ data.companyName }}</span>
+              <span class="multi-select-option-count"></span>
+            </label>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+      <div class="multi-select" id="protocolFilter" data-placeholder="All Protocols">
+        <button class="multi-select-toggle" type="button">
+          <span class="multi-select-label">All Protocols</span>
+          <span class="multi-select-arrow"></span>
+        </button>
+        <div class="multi-select-dropdown">
+          <div class="multi-select-options"></div>
+        </div>
+      </div>
+      <div class="multi-select" id="deviceTypeFilter" data-placeholder="All Device Types">
+        <button class="multi-select-toggle" type="button">
+          <span class="multi-select-label">All Device Types</span>
+          <span class="multi-select-arrow"></span>
+        </button>
+        <div class="multi-select-dropdown">
+          <div class="multi-select-options"></div>
+        </div>
+      </div>
+      <div class="multi-select" id="secondaryDeviceTypeFilter" data-placeholder="All Secondary Types">
+        <button class="multi-select-toggle" type="button">
+          <span class="multi-select-label">All Secondary Types</span>
+          <span class="multi-select-arrow"></span>
+        </button>
+        <div class="multi-select-dropdown">
+          <div class="multi-select-options"></div>
+        </div>
+      </div>
+      <div class="multi-select" id="regionFilter" data-placeholder="All Regions">
+        <button class="multi-select-toggle" type="button">
+          <span class="multi-select-label">All Regions</span>
+          <span class="multi-select-arrow"></span>
+        </button>
+        <div class="multi-select-dropdown">
+          <div class="multi-select-options"></div>
+        </div>
+      </div>
       <button
         type="button"
         id="clearFilters"

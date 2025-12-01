@@ -4,9 +4,139 @@
   let currentPage = 1;
   let itemsPerPage = 25;
   let filteredRows = [];
+  const multiSelects = {};
+
+  // MultiSelect class to manage custom dropdown behavior
+  class MultiSelect {
+    constructor(container) {
+      this.container = container;
+      this.id = container.id;
+      this.placeholder = container.dataset.placeholder || "Select...";
+      this.toggle = container.querySelector(".multi-select-toggle");
+      this.label = container.querySelector(".multi-select-label");
+      this.dropdown = container.querySelector(".multi-select-dropdown");
+      this.optionsContainer = container.querySelector(".multi-select-options");
+      this.selectedValues = new Set();
+
+      this.init();
+    }
+
+    init() {
+      // Toggle dropdown on button click
+      this.toggle.addEventListener("click", (e) => {
+        e.stopPropagation();
+        this.toggleDropdown();
+      });
+
+      // Handle checkbox changes
+      this.optionsContainer.addEventListener("change", (e) => {
+        if (e.target.type === "checkbox") {
+          this.handleCheckboxChange(e.target);
+        }
+      });
+
+      // Prevent dropdown from closing when clicking inside
+      this.dropdown.addEventListener("click", (e) => {
+        e.stopPropagation();
+      });
+    }
+
+    toggleDropdown() {
+      const isOpen = this.container.classList.contains("open");
+
+      // Close all other dropdowns
+      Object.values(multiSelects).forEach((ms) => {
+        if (ms !== this) {
+          ms.close();
+        }
+      });
+
+      if (isOpen) {
+        this.close();
+      } else {
+        this.open();
+      }
+    }
+
+    open() {
+      this.container.classList.add("open");
+    }
+
+    close() {
+      this.container.classList.remove("open");
+    }
+
+    handleCheckboxChange(checkbox) {
+      if (checkbox.checked) {
+        this.selectedValues.add(checkbox.value);
+      } else {
+        this.selectedValues.delete(checkbox.value);
+      }
+      this.updateLabel();
+      currentPage = 1;
+      filterTable();
+    }
+
+    updateLabel() {
+      const count = this.selectedValues.size;
+      if (count === 0) {
+        this.label.textContent = this.placeholder;
+        this.container.classList.remove("has-selection");
+      } else if (count === 1) {
+        this.label.textContent = Array.from(this.selectedValues)[0];
+        this.container.classList.add("has-selection");
+      } else {
+        this.label.textContent = `${count} selected`;
+        this.container.classList.add("has-selection");
+      }
+    }
+
+    getSelectedValues() {
+      return Array.from(this.selectedValues);
+    }
+
+    clearSelection() {
+      this.selectedValues.clear();
+      this.optionsContainer
+        .querySelectorAll('input[type="checkbox"]')
+        .forEach((cb) => {
+          cb.checked = false;
+        });
+      this.updateLabel();
+    }
+
+    addOption(value, text) {
+      const label = document.createElement("label");
+      label.className = "multi-select-option";
+      label.innerHTML = `
+        <input type="checkbox" value="${value}" />
+        <span class="multi-select-option-text">${text}</span>
+        <span class="multi-select-option-count"></span>
+      `;
+      this.optionsContainer.appendChild(label);
+    }
+
+    updateOptionCounts(counts) {
+      this.optionsContainer
+        .querySelectorAll(".multi-select-option")
+        .forEach((option) => {
+          const checkbox = option.querySelector('input[type="checkbox"]');
+          const countSpan = option.querySelector(".multi-select-option-count");
+          const value = checkbox.value;
+          const count = counts[value] || 0;
+          countSpan.textContent = `(${count})`;
+        });
+    }
+  }
+
+  // Close dropdowns when clicking outside
+  document.addEventListener("click", () => {
+    Object.values(multiSelects).forEach((ms) => ms.close());
+  });
 
   // Initialize on page load
-  document.addEventListener('DOMContentLoaded', function () {
+  document.addEventListener("DOMContentLoaded", function () {
+    initializeMultiSelects();
     initializeFilters();
     initializeSorting();
     initializePagination();
@@ -15,60 +145,38 @@
     filterTable();
 
     // Set up search functionality
-    const searchInput = document.getElementById('searchInput');
+    const searchInput = document.getElementById("searchInput");
     if (searchInput) {
-      searchInput.addEventListener('input', function () {
+      searchInput.addEventListener("input", function () {
         currentPage = 1;
         filterTable();
       });
     }
 
-    // Set up filter dropdowns
-    const brandFilter = document.getElementById('brandFilter');
-    const protocolFilter = document.getElementById('protocolFilter');
-    const deviceTypeFilter = document.getElementById('deviceTypeFilter');
-
-    if (brandFilter) brandFilter.addEventListener('change', function () {
-      currentPage = 1;
-      filterTable();
-    });
-    if (protocolFilter) protocolFilter.addEventListener('change', function () {
-      currentPage = 1;
-      filterTable();
-    });
-    if (deviceTypeFilter) deviceTypeFilter.addEventListener('change', function () {
-      currentPage = 1;
-      filterTable();
-    });
-
-    const secondaryDeviceTypeFilter = document.getElementById('secondaryDeviceTypeFilter');
-    if (secondaryDeviceTypeFilter) secondaryDeviceTypeFilter.addEventListener('change', function () {
-      currentPage = 1;
-      filterTable();
-    });
-
-    const regionFilter = document.getElementById('regionFilter');
-    if (regionFilter) regionFilter.addEventListener('change', function () {
-      currentPage = 1;
-      filterTable();
-    });
-
     // Set up clear filters button
-    const clearFiltersBtn = document.getElementById('clearFilters');
+    const clearFiltersBtn = document.getElementById("clearFilters");
     if (clearFiltersBtn) {
-      clearFiltersBtn.addEventListener('click', clearAllFilters);
+      clearFiltersBtn.addEventListener("click", clearAllFilters);
     }
 
     // Set up items per page selector
-    const itemsPerPageSelect = document.getElementById('itemsPerPage');
+    const itemsPerPageSelect = document.getElementById("itemsPerPage");
     if (itemsPerPageSelect) {
-      itemsPerPageSelect.addEventListener('change', function () {
+      itemsPerPageSelect.addEventListener("change", function () {
         itemsPerPage = parseInt(this.value);
         currentPage = 1;
         applyPagination();
       });
     }
   });
+
+  // Initialize MultiSelect instances
+  function initializeMultiSelects() {
+    const multiSelectContainers = document.querySelectorAll(".multi-select");
+    multiSelectContainers.forEach((container) => {
+      multiSelects[container.id] = new MultiSelect(container);
+    });
+  }
 
   // Initialize filter options
   function initializeFilters() {
@@ -115,47 +223,43 @@
     });
 
     // Populate protocol filter
-    const protocolFilter = document.getElementById('protocolFilter');
+    const protocolFilter = multiSelects["protocolFilter"];
     if (protocolFilter) {
-      Array.from(protocols).sort().forEach(protocol => {
-        const option = document.createElement('option');
-        option.value = protocol;
-        option.textContent = protocol;
-        protocolFilter.appendChild(option);
-      });
+      Array.from(protocols)
+        .sort()
+        .forEach((protocol) => {
+          protocolFilter.addOption(protocol, protocol);
+        });
     }
 
     // Populate device type filter
-    const deviceTypeFilter = document.getElementById('deviceTypeFilter');
+    const deviceTypeFilter = multiSelects["deviceTypeFilter"];
     if (deviceTypeFilter) {
-      Array.from(deviceTypes).sort().forEach(type => {
-        const option = document.createElement('option');
-        option.value = type;
-        option.textContent = type;
-        deviceTypeFilter.appendChild(option);
-      });
+      Array.from(deviceTypes)
+        .sort()
+        .forEach((type) => {
+          deviceTypeFilter.addOption(type, type);
+        });
     }
 
     // Populate secondary device type filter
-    const secondaryDeviceTypeFilter = document.getElementById('secondaryDeviceTypeFilter');
+    const secondaryDeviceTypeFilter = multiSelects["secondaryDeviceTypeFilter"];
     if (secondaryDeviceTypeFilter) {
-      Array.from(secondaryDeviceTypes).sort().forEach(type => {
-        const option = document.createElement('option');
-        option.value = type;
-        option.textContent = type;
-        secondaryDeviceTypeFilter.appendChild(option);
-      });
+      Array.from(secondaryDeviceTypes)
+        .sort()
+        .forEach((type) => {
+          secondaryDeviceTypeFilter.addOption(type, type);
+        });
     }
 
     // Populate region filter
-    const regionFilterEl = document.getElementById('regionFilter');
-    if (regionFilterEl) {
-      Array.from(regions).sort().forEach(region => {
-        const option = document.createElement('option');
-        option.value = region;
-        option.textContent = region;
-        regionFilterEl.appendChild(option);
-      });
+    const regionFilter = multiSelects["regionFilter"];
+    if (regionFilter) {
+      Array.from(regions)
+        .sort()
+        .forEach((region) => {
+          regionFilter.addOption(region, region);
+        });
     }
   }
 
@@ -257,11 +361,15 @@
   // Filter table based on search and filters
   function filterTable() {
     const searchTerm = document.getElementById('searchInput')?.value.toLowerCase() || '';
-    const brandFilter = document.getElementById('brandFilter')?.value || '';
-    const protocolFilter = document.getElementById('protocolFilter')?.value || '';
-    const deviceTypeFilter = document.getElementById('deviceTypeFilter')?.value || '';
-    const secondaryDeviceTypeFilter = document.getElementById('secondaryDeviceTypeFilter')?.value || '';
-    const regionFilter = document.getElementById('regionFilter')?.value || '';
+    const brandFilter = multiSelects["brandFilter"]?.getSelectedValues() || [];
+    const protocolFilter =
+      multiSelects["protocolFilter"]?.getSelectedValues() || [];
+    const deviceTypeFilter =
+      multiSelects["deviceTypeFilter"]?.getSelectedValues() || [];
+    const secondaryDeviceTypeFilter =
+      multiSelects["secondaryDeviceTypeFilter"]?.getSelectedValues() || [];
+    const regionFilter =
+      multiSelects["regionFilter"]?.getSelectedValues() || [];
 
     const table = document.getElementById('devicesTable');
     if (!table) return;
@@ -270,24 +378,59 @@
     filteredRows = [];
 
     rows.forEach(row => {
-      const searchData = row.dataset.search || '';
-      const brand = row.dataset.brand || '';
-      const rowProtocols = row.dataset.protocols || '';
-      const deviceType = row.dataset.deviceType || '';
-      const rowSecondaryDeviceTypes = row.dataset.secondaryDeviceTypes || '';
-      const rowRegions = row.dataset.regions || '';
+      const searchData = row.dataset.search || "";
+      const brand = row.dataset.brand || "";
+      const rowProtocols = row.dataset.protocols || "";
+      const deviceType = row.dataset.deviceType || "";
+      const rowSecondaryDeviceTypes = row.dataset.secondaryDeviceTypes || "";
+      const rowRegions = row.dataset.regions || "";
 
-      const matchesSearch = searchTerm === '' || searchData.includes(searchTerm);
-      const matchesBrand = brandFilter === '' || brand === brandFilter;
-      // Protocol filter: check if any of the row's protocols match the filter value
-      const matchesProtocol = protocolFilter === '' || rowProtocols.split(',').some(p => p.trim() === protocolFilter);
-      const matchesDeviceType = deviceTypeFilter === '' || deviceType === deviceTypeFilter;
-      // Secondary device type filter: check if any of the row's secondary types match the filter value
-      const matchesSecondaryDeviceType = secondaryDeviceTypeFilter === '' || rowSecondaryDeviceTypes.split(',').some(t => t.trim() === secondaryDeviceTypeFilter);
-      // Region filter: check if any of the row's regions contain the filter value
-      const matchesRegion = regionFilter === '' || rowRegions.split(',').some(r => r.trim() === regionFilter);
+      const matchesSearch =
+        searchTerm === "" || searchData.includes(searchTerm);
 
-      if (matchesSearch && matchesBrand && matchesProtocol && matchesDeviceType && matchesSecondaryDeviceType && matchesRegion) {
+      // Brand filter: match if no filter selected OR brand is in selected values
+      const matchesBrand =
+        brandFilter.length === 0 || brandFilter.includes(brand);
+
+      // Protocol filter: match if no filter selected OR any row protocol matches any selected protocol
+      const rowProtocolList = rowProtocols
+        .split(",")
+        .map((p) => p.trim())
+        .filter((p) => p);
+      const matchesProtocol =
+        protocolFilter.length === 0 ||
+        rowProtocolList.some((p) => protocolFilter.includes(p));
+
+      // Device type filter: match if no filter selected OR device type is in selected values
+      const matchesDeviceType =
+        deviceTypeFilter.length === 0 || deviceTypeFilter.includes(deviceType);
+
+      // Secondary device type filter: match if no filter selected OR any row secondary type matches any selected type
+      const rowSecondaryTypeList = rowSecondaryDeviceTypes
+        .split(",")
+        .map((t) => t.trim())
+        .filter((t) => t);
+      const matchesSecondaryDeviceType =
+        secondaryDeviceTypeFilter.length === 0 ||
+        rowSecondaryTypeList.some((t) => secondaryDeviceTypeFilter.includes(t));
+
+      // Region filter: match if no filter selected OR any row region matches any selected region
+      const rowRegionList = rowRegions
+        .split(",")
+        .map((r) => r.trim())
+        .filter((r) => r);
+      const matchesRegion =
+        regionFilter.length === 0 ||
+        rowRegionList.some((r) => regionFilter.includes(r));
+
+      if (
+        matchesSearch &&
+        matchesBrand &&
+        matchesProtocol &&
+        matchesDeviceType &&
+        matchesSecondaryDeviceType &&
+        matchesRegion
+      ) {
         filteredRows.push(row);
       }
     });
@@ -299,14 +442,28 @@
   }
 
   // Update filter dropdown option counts
-  function updateFilterCounts(rows, searchTerm, currentBrand, currentProtocol, currentDeviceType, currentSecondaryDeviceType, currentRegion) {
+  function updateFilterCounts(
+    rows,
+    searchTerm,
+    currentBrands,
+    currentProtocols,
+    currentDeviceTypes,
+    currentSecondaryDeviceTypes,
+    currentRegions
+  ) {
     // Check if any filters are active
-    const hasActiveFilters = searchTerm !== '' || currentBrand !== '' || currentProtocol !== '' || currentDeviceType !== '' || currentSecondaryDeviceType !== '' || currentRegion !== '';
+    const hasActiveFilters =
+      searchTerm !== "" ||
+      currentBrands.length > 0 ||
+      currentProtocols.length > 0 ||
+      currentDeviceTypes.length > 0 ||
+      currentSecondaryDeviceTypes.length > 0 ||
+      currentRegions.length > 0;
 
     // Show/hide clear button based on active filters
-    const clearBtn = document.getElementById('clearFilters');
+    const clearBtn = document.getElementById("clearFilters");
     if (clearBtn) {
-      clearBtn.style.display = hasActiveFilters ? 'inline-flex' : 'none';
+      clearBtn.style.display = hasActiveFilters ? "inline-flex" : "none";
     }
 
     const brandCounts = {};
@@ -316,32 +473,67 @@
     const regionCounts = {};
 
     // Count how many devices would match if each filter option were selected
-    rows.forEach(row => {
-      const searchData = row.dataset.search || '';
-      const brand = row.dataset.brand || '';
-      const rowProtocols = row.dataset.protocols || '';
-      const deviceType = row.dataset.deviceType || '';
-      const rowSecondaryDeviceTypes = row.dataset.secondaryDeviceTypes || '';
-      const rowRegions = row.dataset.regions || '';
+    rows.forEach((row) => {
+      const searchData = row.dataset.search || "";
+      const brand = row.dataset.brand || "";
+      const rowProtocols = row.dataset.protocols || "";
+      const deviceType = row.dataset.deviceType || "";
+      const rowSecondaryDeviceTypes = row.dataset.secondaryDeviceTypes || "";
+      const rowRegions = row.dataset.regions || "";
 
-      const matchesSearch = searchTerm === '' || searchData.includes(searchTerm);
+      const matchesSearch =
+        searchTerm === "" || searchData.includes(searchTerm);
       if (!matchesSearch) return;
 
-      const matchesBrand = currentBrand === '' || brand === currentBrand;
-      const matchesProtocol = currentProtocol === '' || rowProtocols.split(',').some(p => p.trim() === currentProtocol);
-      const matchesDeviceType = currentDeviceType === '' || deviceType === currentDeviceType;
-      const matchesSecondaryDeviceType = currentSecondaryDeviceType === '' || rowSecondaryDeviceTypes.split(',').some(t => t.trim() === currentSecondaryDeviceType);
-      const matchesRegion = currentRegion === '' || rowRegions.split(',').some(r => r.trim() === currentRegion);
+      const rowProtocolList = rowProtocols
+        .split(",")
+        .map((p) => p.trim())
+        .filter((p) => p);
+      const rowSecondaryTypeList = rowSecondaryDeviceTypes
+        .split(",")
+        .map((t) => t.trim())
+        .filter((t) => t);
+      const rowRegionList = rowRegions
+        .split(",")
+        .map((r) => r.trim())
+        .filter((r) => r);
+
+      const matchesBrand =
+        currentBrands.length === 0 || currentBrands.includes(brand);
+      const matchesProtocol =
+        currentProtocols.length === 0 ||
+        rowProtocolList.some((p) => currentProtocols.includes(p));
+      const matchesDeviceType =
+        currentDeviceTypes.length === 0 ||
+        currentDeviceTypes.includes(deviceType);
+      const matchesSecondaryDeviceType =
+        currentSecondaryDeviceTypes.length === 0 ||
+        rowSecondaryTypeList.some((t) =>
+          currentSecondaryDeviceTypes.includes(t)
+        );
+      const matchesRegion =
+        currentRegions.length === 0 ||
+        rowRegionList.some((r) => currentRegions.includes(r));
 
       // Count for brand filter (if other filters match)
-      if (matchesProtocol && matchesDeviceType && matchesSecondaryDeviceType && matchesRegion && brand) {
+      if (
+        matchesProtocol &&
+        matchesDeviceType &&
+        matchesSecondaryDeviceType &&
+        matchesRegion &&
+        brand
+      ) {
         brandCounts[brand] = (brandCounts[brand] || 0) + 1;
       }
 
       // Count for protocol filter (if other filters match)
-      if (matchesBrand && matchesDeviceType && matchesSecondaryDeviceType && matchesRegion && rowProtocols) {
-        rowProtocols.split(',').forEach(p => {
-          const protocol = p.trim();
+      if (
+        matchesBrand &&
+        matchesDeviceType &&
+        matchesSecondaryDeviceType &&
+        matchesRegion
+      ) {
+        rowProtocolList.forEach((protocol) => {
           if (protocol) {
             protocolCounts[protocol] = (protocolCounts[protocol] || 0) + 1;
           }
@@ -349,24 +541,39 @@
       }
 
       // Count for device type filter (if other filters match)
-      if (matchesBrand && matchesProtocol && matchesSecondaryDeviceType && matchesRegion && deviceType) {
+      if (
+        matchesBrand &&
+        matchesProtocol &&
+        matchesSecondaryDeviceType &&
+        matchesRegion &&
+        deviceType
+      ) {
         deviceTypeCounts[deviceType] = (deviceTypeCounts[deviceType] || 0) + 1;
       }
 
       // Count for secondary device type filter (if other filters match)
-      if (matchesBrand && matchesProtocol && matchesDeviceType && matchesRegion && rowSecondaryDeviceTypes) {
-        rowSecondaryDeviceTypes.split(',').forEach(t => {
-          const type = t.trim();
+      if (
+        matchesBrand &&
+        matchesProtocol &&
+        matchesDeviceType &&
+        matchesRegion
+      ) {
+        rowSecondaryTypeList.forEach((type) => {
           if (type) {
-            secondaryDeviceTypeCounts[type] = (secondaryDeviceTypeCounts[type] || 0) + 1;
+            secondaryDeviceTypeCounts[type] =
+              (secondaryDeviceTypeCounts[type] || 0) + 1;
           }
         });
       }
 
       // Count for region filter (if other filters match)
-      if (matchesBrand && matchesProtocol && matchesDeviceType && matchesSecondaryDeviceType && rowRegions) {
-        rowRegions.split(',').forEach(r => {
-          const region = r.trim();
+      if (
+        matchesBrand &&
+        matchesProtocol &&
+        matchesDeviceType &&
+        matchesSecondaryDeviceType
+      ) {
+        rowRegionList.forEach((region) => {
           if (region) {
             regionCounts[region] = (regionCounts[region] || 0) + 1;
           }
@@ -374,47 +581,33 @@
       }
     });
 
-    // Update dropdown options with counts
-    updateSelectOptions('brandFilter', brandCounts, 'All Brands');
-    updateSelectOptions('protocolFilter', protocolCounts, 'All Protocols');
-    updateSelectOptions('deviceTypeFilter', deviceTypeCounts, 'All Device Types');
-    updateSelectOptions('secondaryDeviceTypeFilter', secondaryDeviceTypeCounts, 'All Secondary Types');
-    updateSelectOptions('regionFilter', regionCounts, 'All Regions');
-  }
-
-  // Update select element options with counts
-  function updateSelectOptions(selectId, counts, allLabel) {
-    const select = document.getElementById(selectId);
-    if (!select) return;
-
-    Array.from(select.options).forEach(option => {
-      if (option.value === '') {
-        // "All" option - show total count
-        const total = Object.values(counts).reduce((sum, count) => sum + count, 0);
-        option.textContent = `${allLabel} (${total})`;
-      } else {
-        // Get the base value (option.value stores the original value)
-        const count = counts[option.value] || 0;
-        option.textContent = `${option.value} (${count})`;
-      }
-    });
+    // Update MultiSelect option counts
+    if (multiSelects["brandFilter"]) {
+      multiSelects["brandFilter"].updateOptionCounts(brandCounts);
+    }
+    if (multiSelects["protocolFilter"]) {
+      multiSelects["protocolFilter"].updateOptionCounts(protocolCounts);
+    }
+    if (multiSelects["deviceTypeFilter"]) {
+      multiSelects["deviceTypeFilter"].updateOptionCounts(deviceTypeCounts);
+    }
+    if (multiSelects["secondaryDeviceTypeFilter"]) {
+      multiSelects["secondaryDeviceTypeFilter"].updateOptionCounts(
+        secondaryDeviceTypeCounts
+      );
+    }
+    if (multiSelects["regionFilter"]) {
+      multiSelects["regionFilter"].updateOptionCounts(regionCounts);
+    }
   }
 
   // Clear all filters
   function clearAllFilters() {
-    const searchInput = document.getElementById('searchInput');
-    const brandFilter = document.getElementById('brandFilter');
-    const protocolFilter = document.getElementById('protocolFilter');
-    const deviceTypeFilter = document.getElementById('deviceTypeFilter');
-    const secondaryDeviceTypeFilter = document.getElementById('secondaryDeviceTypeFilter');
-    const regionFilter = document.getElementById('regionFilter');
+    const searchInput = document.getElementById("searchInput");
+    if (searchInput) searchInput.value = "";
 
-    if (searchInput) searchInput.value = '';
-    if (brandFilter) brandFilter.value = '';
-    if (protocolFilter) protocolFilter.value = '';
-    if (deviceTypeFilter) deviceTypeFilter.value = '';
-    if (secondaryDeviceTypeFilter) secondaryDeviceTypeFilter.value = '';
-    if (regionFilter) regionFilter.value = '';
+    // Clear all multi-select filters
+    Object.values(multiSelects).forEach((ms) => ms.clearSelection());
 
     currentPage = 1;
     filterTable();

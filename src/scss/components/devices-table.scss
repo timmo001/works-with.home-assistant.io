@@ -30,8 +30,7 @@
   background: #f8f9fa;
   border-radius: 8px;
 
-  input,
-  select {
+  > input[type="text"] {
     flex: 1;
     min-width: 200px;
     padding: 0.75rem 1rem;
@@ -46,6 +45,133 @@
       box-shadow: 0 0 0 3px rgba(24, 188, 242, 0.1);
     }
   }
+}
+
+// Multi-select dropdown component
+.multi-select {
+  position: relative;
+  flex: 1;
+  min-width: 200px;
+}
+
+.multi-select-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0.75rem 1rem;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  font-size: 1rem;
+  background: white;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.2s, box-shadow 0.2s;
+
+  &:hover {
+    border-color: #bbb;
+  }
+
+  &:focus {
+    outline: none;
+    border-color: #18bcf2;
+    box-shadow: 0 0 0 3px rgba(24, 188, 242, 0.1);
+  }
+
+  .open & {
+    border-color: #18bcf2;
+    box-shadow: 0 0 0 3px rgba(24, 188, 242, 0.1);
+  }
+}
+
+.multi-select-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #333;
+
+  .multi-select:not(.has-selection) & {
+    color: #666;
+  }
+}
+
+.multi-select-arrow {
+  flex-shrink: 0;
+  width: 0;
+  height: 0;
+  margin-left: 0.5rem;
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-top: 5px solid #666;
+  transition: transform 0.2s;
+
+  .open & {
+    transform: rotate(180deg);
+  }
+}
+
+.multi-select-dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  min-width: 100%;
+  z-index: 100;
+  display: none;
+  max-height: 300px;
+  margin-top: 4px;
+  background: white;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  overflow-y: auto;
+
+  .open & {
+    display: block;
+  }
+}
+
+.multi-select-options {
+  padding: 0.5rem 0;
+}
+
+.multi-select-option {
+  display: flex;
+  align-items: center;
+  padding: 0.5rem 1rem;
+  cursor: pointer;
+  transition: background-color 0.15s;
+
+  &:hover {
+    background: #f0f7ff;
+  }
+
+  input[type="checkbox"] {
+    flex: 0 0 auto;
+    width: 16px;
+    height: 16px;
+    min-width: 16px;
+    margin: 0;
+    margin-right: 0.75rem;
+    padding: 0;
+    border: 1px solid #999;
+    border-radius: 3px;
+    cursor: pointer;
+    accent-color: #18bcf2;
+  }
+}
+
+.multi-select-option-text {
+  flex: 1;
+  white-space: nowrap;
+  font-size: 0.95rem;
+  color: #333;
+}
+
+.multi-select-option-count {
+  flex-shrink: 0;
+  margin-left: 0.5rem;
+  font-size: 0.8rem;
+  color: #888;
 }
 
 .clear-filters-btn {
@@ -122,7 +248,7 @@
         }
 
         .sort-icon::before {
-          content: '';
+          content: "";
           position: absolute;
           left: -5px;
           top: -10px;
@@ -132,7 +258,7 @@
         }
 
         .sort-icon::after {
-          content: '';
+          content: "";
           position: absolute;
           left: -5px;
           top: 2px;
@@ -172,7 +298,7 @@
         vertical-align: middle;
 
         &:empty::after {
-          content: '—';
+          content: "—";
           color: #999;
         }
 
@@ -231,7 +357,7 @@
   text-align: center;
 
   &:empty::after {
-    content: '' !important;
+    content: "" !important;
   }
 }
 
@@ -297,7 +423,7 @@
   }
 
   &::after {
-    content: '';
+    content: "";
     position: absolute;
     top: 50%;
     left: 100%;
@@ -561,10 +687,13 @@
   .devices-filters {
     flex-direction: column;
 
-    input,
-    select {
+    input {
       min-width: 100%;
     }
+  }
+
+  .multi-select {
+    min-width: 100%;
   }
 
   .table-container {
